@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Cicek Toplama</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; background:#cfefff; font-family:Arial,sans-serif; overflow:hidden; }
+    canvas { display:block; width:100vw; height:100vh; }
+    #panel { position:fixed; left:12px; top:10px; z-index:2; color:#173; font-weight:bold; text-shadow:0 1px white; }
+    #goal { position:fixed; right:12px; top:10px; z-index:2; background:#fff8; border-radius:8px; padding:6px 10px; }
+    #overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:#0008; z-index:5; }
+    #card { background:white; border-radius:16px; padding:24px; text-align:center; max-width:320px; }
+    button { border:0; border-radius:10px; padding:12px 18px; background:#4caf50; color:white; font-size:16px; }
+    #controls { position:fixed; z-index:3; bottom:12px; left:50%; transform:translateX(-50%); display:grid; grid-template-columns:56px 56px 56px; gap:5px; }
+    #controls button { width:56px; height:56px; padding:0; opacity:.75; background:#27733b; touch-action:none; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="panel">Puan: <span id="score">0</span><br>Anne: 20.000 puan</div>
+  <div id="goal"></div>
+  <div id="overlay"><div id="card"><h2 id="message"></h2><button id="again">Tekrar Oyna</button></div></div>
+  <div id="controls">
+    <span></span><button data-key="ArrowUp">▲</button><span></span>
+    <button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button>
+  </div>
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,score=0,over=false,last=0,home;
+const keys={}, player={x:100,y:100,r:18,speed:230};
+let flowers=[], enemies=[];
+function resize(){ W=canvas.width=innerWidth*devicePixelRatio; H=canvas.height=innerHeight*devicePixelRatio; canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px'; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); home={x:innerWidth-48,y:innerHeight/2,r:38}; }
+addEventListener('resize',resize); resize();
+function rand(a,b){ return a+Math.random()*(b-a); }
+function spawnFlowers(){ flowers=[]; for(let i=0;i<18;i++) flowers.push({x:rand(30,innerWidth-30),y:rand(70,innerHeight-30),r:10,color:Math.random()<.55?'yellow':'red',points:Math.random()<.55?500:1000}); }
+function spawnEnemies(){ enemies=[]; for(let i=0;i<5;i++) enemies.push({x:rand(150,innerWidth-100),y:rand(80,innerHeight-60),r:20,type:i<3?'wolf':'fox',vx:rand(-80,80)||60,vy:rand(-80,80)||60,penalty:i<3?2000:500}); }
+function reset(){ score=0; over=false; player.x=55; player.y=innerHeight/2; spawnFlowers(); spawnEnemies(); document.getElementById('overlay').style.display='none'; document.getElementById('score').textContent='0'; }
+addEventListener('keydown',e=>{ keys[e.key]=true; e.prevent.preventDefault?.(); });
+addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('#controls button').forEach(b=>{ const k=b.dataset.key; b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true}); b.addEventListener('pointerup',()=>keys[k]=false); b.addEventListener('pointercancel',()=>keys[k]=false); });
+document.getElementById('again').onclick=reset;
+function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function finish(win){ over=true; document.getElementById('message').textContent=win?'Kız çiçekleri annesine verdi!':'Puanın 0’ın altına düştü!'; document.getElementById('overlay').style.display='flex'; }
+function update(dt){
+  let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0), dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  if(dx||dy){ const n=Math.hypot(dx,dy); player.x+=dx/n*player.speed*dt; player.y+=dy/n*player.speed*dt; }
+  player.x=Math.max(player.r,Math.min(innerWidth-player.r,player.x)); player.y=Math.max(player.r,Math.min(innerHeight-player.r,player.y));
+  for(let i=flowers.length-1;i>=0;i--){ if(dist(player,flowers[i])<player.r+flowers[i].r){ score+=flowers[i].points; document.getElementById('score').textContent=score.toLocaleString('tr-TR'); flowers.splice(i,1); if(!flowers.length) spawnFlowers(); } }
+  for(const e of enemies){ e.x+=e.vx*dt; e.y+=e.vy*dt; if(e.x<e.r||e.x>innerWidth-e.r)e.vx*= -1; if(e.y<e.r||e.y>innerHeight-e.r)e.vy*= -1; if(dist(player,e)<player.r+e.r){ score-=e.penalty; document.getElementById('score').textContent=score.toLocaleString('tr-TR'); player.x=55; player.y=innerHeight/2; if(score<0) finish(false); } }
+  if(score>=20000 && dist(player,home)<player.r+home.r) finish(true);
+}
+function flower(f){ ctx.fillStyle=f.color; ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#b88900'; ctx.beginPath(); ctx.arc(f.x,f.y,4,0,Math.PI*2); ctx.fill(); }
+function draw(){ ctx.fillStyle='#77c66a'; ctx.fillRect(0,0,innerWidth,innerHeight); ctx.fillStyle='#5aaa51'; for(let x=0;x<innerWidth;x+=50) for(let y=(x/50%2)*25;y<innerHeight;y+=50){ctx.beginPath();ctx.arc(x,y,2,0,7);ctx.fill();}
+  ctx.fillStyle='#8b5a3c'; ctx.fillRect(innerWidth-45,innerHeight/2-45,90,90); ctx.fillStyle='#f3c7a8'; ctx.beginPath();ctx.arc(innerWidth-48,innerHeight/2,22,0,7);ctx.fill(); ctx.fillStyle='#5c3826'; ctx.fillRect(innerWidth-58,innerHeight/2-25,20,10);
+  flowers.forEach(flower);
+  for(const e of enemies){ ctx.fillStyle=e.type==='wolf'?'#5c6670':'#c65a32'; ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill(); ctx.fillStyle='white';ctx.fillRect(e.x-6,e.y-5,4,4);ctx.fillRect(e.x+2,e.y-5,4,4); }
+  ctx.fillStyle='#1674a3'; ctx.beginPath();ctx.arc(player.x,player.y,player.r,0,7);ctx.fill(); ctx.fillStyle='#f5bd93';ctx.beginPath();ctx.arc(player.x,player.y-12,10,0,7);ctx.fill(); ctx.fillStyle='#d8a300';ctx.fillRect(player.x-15,player.y+12,30,12);
+  document.getElementById('goal').textContent='Hedef: '+Math.max(0,20000-score).toLocaleString('tr-TR')+' puan';
+}
+function loop(t){ const dt=Math.min(.033,(t-last)/1000||0); last=t; if(!over) update(dt); draw(); requestAnimationFrame(loop); }
+reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KirkPuan"
+rootProject.name = "FlowerCollection"
 include(":app")
