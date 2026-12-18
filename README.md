@@ -11,6 +11,8 @@ Türkçe bir penaltı oyunu: hedef tam 40 puan.
 
 ## APK
 
+Hazır APK: [app-debug.apk](app-debug.apk) (Android uygulama paketi; doğrudan Android cihaza aktarılabilir).
+
 GitHub deposundaki **Actions → Build Android APK → Run workflow** adımlarıyla APK oluşturulur. `40-puan-apk` adlı workflow artifact'i `app-debug.apk` dosyasını içerir.
 
 ## Yerel derleme
